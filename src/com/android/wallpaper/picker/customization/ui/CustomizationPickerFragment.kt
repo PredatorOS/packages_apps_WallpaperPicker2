@@ -793,13 +793,21 @@ class CustomizationPickerFragment :
                 }
             },
             navigateToWallpaperCategoriesScreen = { _ ->
-                switchFragment(
-                    CategoriesFragment.newInstance(
-                        destinationScreen =
-                            customizationPickerViewModel.selectedPreviewScreen.value,
-                        wallpaperLaunchSource = arguments?.getString(WALLPAPER_LAUNCH_SOURCE) ?: "",
+                // The iOS style lock screen gallery, where the app ships it.
+                val lockScreens =
+                    Intent(ACTION_LOCK_SCREENS).setPackage(requireContext().packageName)
+                if (lockScreens.resolveActivity(requireContext().packageManager) != null) {
+                    startActivity(lockScreens)
+                } else {
+                    switchFragment(
+                        CategoriesFragment.newInstance(
+                            destinationScreen =
+                                customizationPickerViewModel.selectedPreviewScreen.value,
+                            wallpaperLaunchSource =
+                                arguments?.getString(WALLPAPER_LAUNCH_SOURCE) ?: "",
+                        )
                     )
-                )
+                }
             },
             navigateToMoreLockScreenSettingsActivity = {
                 activity?.startActivity(Intent(Settings.ACTION_LOCKSCREEN_SETTINGS))
@@ -1302,6 +1310,7 @@ class CustomizationPickerFragment :
     }
 
     companion object {
+        private const val ACTION_LOCK_SCREENS = "com.android.wallpaper.action.LOCK_SCREENS"
         private const val ANIMATION_DURATION = 200
     }
 
