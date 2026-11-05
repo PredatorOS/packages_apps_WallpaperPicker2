@@ -17,6 +17,7 @@
 package com.android.wallpaper.picker.customization.ui
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -94,6 +95,7 @@ import com.android.wallpaper.picker.customization.ui.viewmodel.ColorUpdateViewMo
 import com.android.wallpaper.picker.customization.ui.viewmodel.CustomizationOptionsData
 import com.android.wallpaper.picker.customization.ui.viewmodel.CustomizationPickerViewModel2
 import com.android.wallpaper.picker.customization.ui.viewmodel.CustomizationPickerViewModel2.Companion.KEY_DESTINATION
+import com.android.wallpaper.picker.data.PendingWallpaperDestination
 import com.android.wallpaper.picker.data.WallpaperModel
 import com.android.wallpaper.picker.di.modules.MainDispatcher
 import com.android.wallpaper.picker.preview.ui.WallpaperPreviewActivity
@@ -226,6 +228,7 @@ class CustomizationPickerFragment :
     }
 
     override fun onStart() {
+        PendingWallpaperDestination.screens = null
         super.onStart()
         if (BaseFlags.get(requireContext()).isPackThemeEnabled()) {
             customizationPickerViewModel.customizationOptionsViewModel.refetchThemeInfo()
@@ -793,24 +796,31 @@ class CustomizationPickerFragment :
                 }
             },
             navigateToWallpaperCategoriesScreen = { screen ->
-                // The iOS style lock screen gallery, where the app ships it. The home screen keeps
-                // the regular wallpaper list so it can have a wallpaper of its own.
+                // The iOS style lock screen gallery, where the app ships it.
                 val lockScreens =
                     Intent(ACTION_LOCK_SCREENS).setPackage(requireContext().packageName)
-                if (
-                    screen == LOCK_SCREEN &&
-                        lockScreens.resolveActivity(requireContext().packageManager) != null
-                ) {
-                    startActivity(lockScreens)
+                if (lockScreens.resolveActivity(requireContext().packageManager) == null) {
+                    openWallpaperList(screen, null)
                 } else {
-                    switchFragment(
-                        CategoriesFragment.newInstance(
-                            destinationScreen =
-                                customizationPickerViewModel.selectedPreviewScreen.value,
-                            wallpaperLaunchSource =
-                                arguments?.getString(WALLPAPER_LAUNCH_SOURCE) ?: "",
-                        )
-                    )
+                    // Ask which screen first: the gallery sets lock screens, the list sets the
+                    // home screen (or both) without the lock screen gallery replacing it.
+                    AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.wallpaper_destination_title)
+                        .setItems(
+                            arrayOf(
+                                getString(R.string.wallpaper_destination_lock),
+                                getString(R.string.wallpaper_destination_home),
+                                getString(R.string.wallpaper_destination_both),
+                            )
+                        ) { _, which ->
+                            when (which) {
+                                0 -> startActivity(lockScreens.putExtra(EXTRA_LOCK_ONLY, true))
+                                1 -> openWallpaperList(HOME_SCREEN, setOf(HOME_SCREEN))
+                                else ->
+                                    openWallpaperList(screen, setOf(HOME_SCREEN, LOCK_SCREEN))
+                            }
+                        }
+                        .show()
                 }
             },
             navigateToMoreLockScreenSettingsActivity = {
@@ -1313,8 +1323,19 @@ class CustomizationPickerFragment :
         }
     }
 
+    private fun openWallpaperList(screen: Screen, destination: Set<Screen>?) {
+        PendingWallpaperDestination.screens = destination
+        switchFragment(
+            CategoriesFragment.newInstance(
+                destinationScreen = screen,
+                wallpaperLaunchSource = arguments?.getString(WALLPAPER_LAUNCH_SOURCE) ?: "",
+            )
+        )
+    }
+
     companion object {
         private const val ACTION_LOCK_SCREENS = "com.android.wallpaper.action.LOCK_SCREENS"
+        private const val EXTRA_LOCK_ONLY = "lock_only"
         private const val ANIMATION_DURATION = 200
     }
 

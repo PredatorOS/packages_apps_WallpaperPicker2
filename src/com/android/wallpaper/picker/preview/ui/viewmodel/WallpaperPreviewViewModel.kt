@@ -42,6 +42,7 @@ import com.android.wallpaper.picker.customization.shared.model.WallpaperDestinat
 import com.android.wallpaper.picker.customization.ui.viewmodel.CustomizationPickerViewModel2.Companion.PREVIEW_FADE_ALPHA
 import com.android.wallpaper.picker.customization.ui.viewmodel.CustomizationPickerViewModel2.Companion.PREVIEW_HIDE_ALPHA
 import com.android.wallpaper.picker.customization.ui.viewmodel.CustomizationPickerViewModel2.Companion.PREVIEW_SHOW_ALPHA
+import com.android.wallpaper.picker.data.PendingWallpaperDestination
 import com.android.wallpaper.picker.data.WallpaperModel
 import com.android.wallpaper.picker.data.WallpaperModel.LiveWallpaperModel
 import com.android.wallpaper.picker.data.WallpaperModel.StaticWallpaperModel
@@ -660,7 +661,10 @@ constructor(
             (enabledSet, dest) ->
             if (enabledSet) {
                 {
-                    val screens = dest?.toScreens() ?: WallpaperDestination.BOTH.toScreens()
+                    val screens =
+                        dest?.toScreens()
+                            ?: PendingWallpaperDestination.screens
+                            ?: WallpaperDestination.BOTH.toScreens()
                     initSetWallpaperDialogScreenSelected(screens)
                     setApplyWallpaperPreviewSelectedTab(smallPreviewSelectedTab.value)
                     _currentPreviewScreen.value = PreviewScreen.APPLY_WALLPAPER
