@@ -792,11 +792,15 @@ class CustomizationPickerFragment :
                     }
                 }
             },
-            navigateToWallpaperCategoriesScreen = { _ ->
-                // The iOS style lock screen gallery, where the app ships it.
+            navigateToWallpaperCategoriesScreen = { screen ->
+                // The iOS style lock screen gallery, where the app ships it. The home screen keeps
+                // the regular wallpaper list so it can have a wallpaper of its own.
                 val lockScreens =
                     Intent(ACTION_LOCK_SCREENS).setPackage(requireContext().packageName)
-                if (lockScreens.resolveActivity(requireContext().packageManager) != null) {
+                if (
+                    screen == LOCK_SCREEN &&
+                        lockScreens.resolveActivity(requireContext().packageManager) != null
+                ) {
                     startActivity(lockScreens)
                 } else {
                     switchFragment(
